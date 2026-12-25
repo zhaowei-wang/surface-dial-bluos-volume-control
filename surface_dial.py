@@ -1,5 +1,7 @@
 #!/usr/bin/python3
 
+import os
+import re
 import asyncio
 from evdev import InputDevice
 import requests
@@ -8,6 +10,30 @@ import xmltodict
 
 def epoch_ms():
     return round(time.time() * 1000)
+
+def get_surface_dial_evdev(device_name="Surface Dial System Multi Axis"):
+    proc_path = "/proc/bus/input/devices"
+    
+    if not os.path.exists(proc_path):
+        print(f"Error: {proc_path} does not exist. Are you running on Linux?")
+        return None
+
+    with open(proc_path, "r") as f:
+        # Split the file by double newlines to isolate each device block
+        device_blocks = f.read().split("\n\n")
+
+    for block in device_blocks:
+        # Check if the target device name exists in the Name (N:) line of this block
+        # We use quotes around the name to ensure an exact match
+        if f'Name="{device_name}"' in block:
+            # Look for the Handlers (H:) line inside this specific block
+            # Example: H: Handlers=js0 event4 mouse0
+            match = re.search(r"H:\s*Handlers=.*?(event\d+)", block)
+            if match:
+                event_node = match.group(1)
+                return os.path.join("/dev/input", event_node)
+                
+    return None
 
 class BluOSDevice(object):
     def __init__(self, ip, port, max_volume_level=70, step=2, dead_time_ms=50):
@@ -96,12 +122,15 @@ async def volume_control(surface_dial_device, blu_os_device):
 def main():
     while True:
         try:
-            surface_dial_device = InputDevice('/dev/input/event0')
+            evdev_path = get_surface_dial_evdev()
+            if evdev_path:
+                print('Creating surface dial volume control at evdev', evdev_path)
+                surface_dial_device = InputDevice(evdev_path)
             break
         except:
-            print('/dev/input/event0 not available...')
+            print('Could not find surface dial evdev device!')
             time.sleep(3)
-    blu_os_device = BluOSDevice(ip='192.168.1.7', port=11000)
+    blu_os_device = BluOSDevice(ip='192.168.1.32', port=11000)
     
     loop = asyncio.get_event_loop()
     loop.run_until_complete(volume_control(surface_dial_device, blu_os_device))
