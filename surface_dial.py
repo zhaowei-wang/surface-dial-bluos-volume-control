@@ -126,10 +126,11 @@ def main():
             if evdev_path:
                 print('Creating surface dial volume control at evdev', evdev_path)
                 surface_dial_device = InputDevice(evdev_path)
-            break
+                break
         except:
-            print('Could not find surface dial evdev device!')
-            time.sleep(3)
+            pass
+        print('Could not find surface dial evdev device!')
+        time.sleep(3)
     blu_os_device = BluOSDevice(ip='192.168.1.32', port=11000)
     
     loop = asyncio.get_event_loop()
