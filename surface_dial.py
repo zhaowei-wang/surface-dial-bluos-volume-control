@@ -133,8 +133,7 @@ def main():
         time.sleep(3)
     blu_os_device = BluOSDevice(ip='192.168.1.32', port=11000)
     
-    loop = asyncio.get_event_loop()
-    loop.run_until_complete(volume_control(surface_dial_device, blu_os_device))
+    asyncio.run(volume_control(surface_dial_device, blu_os_device))
 
 if __name__ == '__main__':
     main()
